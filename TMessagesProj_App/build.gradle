@@ -45,7 +45,7 @@ android {
     compileSdk 36
     buildToolsVersion '36.0.0'
 
-    defaultConfig.applicationId = "org.forkclient.messenger"
+    defaultConfig.applicationId = "com.drknet.telegram"
 
 
     lint {
@@ -156,7 +156,7 @@ android {
             debuggable false
             jniDebuggable false
             signingConfig = unsignedCiRelease ? null : signingConfigs.release
-            applicationIdSuffix appSuffix
+            applicationIdSuffix ""
             minifyEnabled true
             shrinkResources true
             multiDexEnabled true
