@@ -36,6 +36,26 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Cache Android SDK and native build tools
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.ANDROID_HOME }}/platforms
+            ${{ env.ANDROID_HOME }}/build-tools
+            ${{ env.ANDROID_HOME }}/ndk
+            ${{ env.ANDROID_HOME }}/cmake
+          key: ${{ runner.os }}-android-sdk-36-bt36-ndk27.2.12479018-cmake3.22.1-v1
+
+      - name: Cache Rust dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-
+
       - name: Install Android SDK, NDK and CMake
         run: |
           yes | sdkmanager --licenses
