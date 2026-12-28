@@ -1041,6 +1041,67 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
         }
     }
 
+    private View createDarknetThemeStudioHeader(Context context) {
+        android.widget.LinearLayout header = new android.widget.LinearLayout(context);
+        header.setOrientation(android.widget.LinearLayout.VERTICAL);
+        header.setPadding(dp(20), dp(18), dp(20), dp(18));
+        android.graphics.drawable.GradientDrawable background = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                new int[]{0xFF101D35, 0xFF173B68, 0xFF245B91});
+        background.setCornerRadius(dp(22));
+        header.setBackground(background);
+
+        TextView eyebrow = new TextView(context);
+        eyebrow.setText("DARKNET  /  PERSONALIZE");
+        eyebrow.setTextColor(0xFF9FCBFF);
+        eyebrow.setTextSize(11);
+        eyebrow.setLetterSpacing(0.10f);
+        header.addView(eyebrow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        TextView title = new TextView(context);
+        title.setText("Theme Studio");
+        title.setTextColor(0xFFFFFFFF);
+        title.setTextSize(25);
+        title.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+        title.setPadding(0, dp(7), 0, 0);
+        header.addView(title, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        TextView subtitle = new TextView(context);
+        subtitle.setText("Shape your colours, chat style and wallpaper.");
+        subtitle.setTextColor(0xFFD4E4F7);
+        subtitle.setTextSize(13);
+        subtitle.setPadding(0, dp(4), 0, dp(16));
+        header.addView(subtitle, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        android.widget.LinearLayout actions = new android.widget.LinearLayout(context);
+        actions.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        TextView edit = createStudioAction(context, "Edit colours", true);
+        edit.setOnClickListener(v -> editTheme());
+        actions.addView(edit, new android.widget.LinearLayout.LayoutParams(0, dp(42), 1f));
+        TextView create = createStudioAction(context, "Create theme", false);
+        android.widget.LinearLayout.LayoutParams createParams = new android.widget.LinearLayout.LayoutParams(0, dp(42), 1f);
+        createParams.leftMargin = dp(9);
+        actions.addView(create, createParams);
+        create.setOnClickListener(v -> createNewTheme());
+        header.addView(actions, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        return header;
+    }
+
+    private TextView createStudioAction(Context context, String label, boolean primary) {
+        TextView action = new TextView(context);
+        action.setText(label);
+        action.setTextSize(13);
+        action.setGravity(Gravity.CENTER);
+        action.setSingleLine(true);
+        action.setTextColor(primary ? 0xFF10233D : 0xFFFFFFFF);
+        android.graphics.drawable.GradientDrawable shape = new android.graphics.drawable.GradientDrawable();
+        shape.setColor(primary ? 0xFFE8F3FF : 0x332FFFFFF);
+        shape.setCornerRadius(dp(13));
+        shape.setStroke(dp(1), primary ? 0x00FFFFFF : 0x66D8E9FF);
+        action.setBackground(shape);
+        return action;
+    }
+
     @Override
     protected boolean useSimpleActionBar() {
         return true;
@@ -1212,7 +1273,13 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
         listView.setVerticalScrollBarEnabled(false);
         listView.setAdapter(listAdapter);
         ((DefaultItemAnimator) listView.getItemAnimator()).setDelayAnimations(false);
-        frameLayout.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        if (currentType == THEME_TYPE_THEMES_BROWSER) {
+            View studioHeader = createDarknetThemeStudioHeader(context);
+            frameLayout.addView(studioHeader, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, 16, 12, 16, 0));
+            frameLayout.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.TOP, 0, 178, 0, 0));
+        } else {
+            frameLayout.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        }
         listView.setOnItemClickListener((view, position, x, y) -> {
             if (position == enableAnimationsRow) {
                 SharedPreferences preferences = MessagesController.getGlobalMainSettings();
