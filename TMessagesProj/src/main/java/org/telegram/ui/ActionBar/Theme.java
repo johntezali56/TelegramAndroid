@@ -3847,6 +3847,56 @@ public class Theme {
         themes.add(themeInfo);
         themesDict.put("Darknet Violet", themeInfo);
 
+        themeInfo = new ThemeInfo();
+        themeInfo.name = "Darknet Blue";
+        themeInfo.assetName = "darknet_blue.attheme";
+        themeInfo.previewBackgroundColor = 0xff0b0f14;
+        themeInfo.previewInColor = 0xff1e2a3a;
+        themeInfo.previewOutColor = 0xff0084ff;
+        themeInfo.sortIndex = 11;
+        themes.add(themeInfo);
+        themesDict.put("Darknet Blue", themeInfo);
+
+        themeInfo = new ThemeInfo();
+        themeInfo.name = "Darknet AMOLED";
+        themeInfo.assetName = "darknet_amoled.attheme";
+        themeInfo.previewBackgroundColor = 0xff000000;
+        themeInfo.previewInColor = 0xff121212;
+        themeInfo.previewOutColor = 0xff1565c0;
+        themeInfo.sortIndex = 12;
+        themes.add(themeInfo);
+        themesDict.put("Darknet AMOLED", themeInfo);
+
+        themeInfo = new ThemeInfo();
+        themeInfo.name = "Darknet Graphite";
+        themeInfo.assetName = "darknet_graphite.attheme";
+        themeInfo.previewBackgroundColor = 0xff121416;
+        themeInfo.previewInColor = 0xff262a2f;
+        themeInfo.previewOutColor = 0xff47515f;
+        themeInfo.sortIndex = 13;
+        themes.add(themeInfo);
+        themesDict.put("Darknet Graphite", themeInfo);
+
+        themeInfo = new ThemeInfo();
+        themeInfo.name = "Darknet Emerald";
+        themeInfo.assetName = "darknet_emerald.attheme";
+        themeInfo.previewBackgroundColor = 0xff07110e;
+        themeInfo.previewInColor = 0xff172a22;
+        themeInfo.previewOutColor = 0xff0b7a55;
+        themeInfo.sortIndex = 14;
+        themes.add(themeInfo);
+        themesDict.put("Darknet Emerald", themeInfo);
+
+        themeInfo = new ThemeInfo();
+        themeInfo.name = "Darknet Ocean";
+        themeInfo.assetName = "darknet_ocean.attheme";
+        themeInfo.previewBackgroundColor = 0xff06131a;
+        themeInfo.previewInColor = 0xff143241;
+        themeInfo.previewOutColor = 0xff007c91;
+        themeInfo.sortIndex = 15;
+        themes.add(themeInfo);
+        themesDict.put("Darknet Ocean", themeInfo);
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             themeInfo = new ThemeInfo();
             themeInfo.name = "Monet Light";

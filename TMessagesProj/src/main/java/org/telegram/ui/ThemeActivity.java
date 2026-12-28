@@ -1699,6 +1699,11 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
     private void editTheme() {
         Theme.ThemeInfo currentTheme = Theme.getCurrentTheme();
         Theme.ThemeAccent accent = currentTheme.getAccent(false);
+        if (accent == null) {
+            // no accent variants (e.g. the Darknet themes): edit a copy instead
+            createNewTheme();
+            return;
+        }
         presentFragment(new ThemePreviewActivity(currentTheme, false, ThemePreviewActivity.SCREEN_TYPE_ACCENT_COLOR, accent.id >= 100, currentType == THEME_TYPE_NIGHT));
     }
 
