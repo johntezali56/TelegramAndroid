@@ -2,6 +2,11 @@ name: Build Android APK
 
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish this build as an app update (public release)
+        type: boolean
+        default: false
   push:
     branches:
       - dev
@@ -97,7 +102,7 @@ jobs:
             echo "::error::APP_ID or APP_HASH repository secret is missing or has the wrong form"
             exit 1
           fi
-          printf '\nAPP_ID=%s\nAPP_HASH=%s\n' "$APP_ID" "$APP_HASH" >> gradle.properties
+          printf '\nAPP_ID=%s\nAPP_HASH=%s\nDARKNET_BUILD=%s\n' "$APP_ID" "$APP_HASH" "$GITHUB_RUN_NUMBER" >> gradle.properties
 
       - name: Build APK
         run: |
@@ -115,3 +120,31 @@ jobs:
             TMessagesProj_App/build/outputs/apk/**/*.apk
           if-no-files-found: warn
           retention-days: 14
+
+  # Only when started by hand with "publish" ticked, and only from dev.
+  publish:
+    needs: build
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/dev' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: TelegramAndroid-APK
+          path: apk
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mapfile -t files < <(find apk -name '*.apk')
+          if [[ ${#files[@]} -ne 1 ]]; then
+            echo "::error::expected one APK, found ${#files[@]}"
+            exit 1
+          fi
+          mv "${files[0]}" "darknet-$GITHUB_RUN_NUMBER.apk"
+          gh release create "darknet-$GITHUB_RUN_NUMBER" "darknet-$GITHUB_RUN_NUMBER.apk" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title "Darknet build $GITHUB_RUN_NUMBER" --notes "Darknet update, build $GITHUB_RUN_NUMBER"
+

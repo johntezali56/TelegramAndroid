@@ -9,13 +9,12 @@ import android.widget.Toast
 import org.json.JSONArray
 import org.json.JSONObject
 import org.telegram.messenger.AndroidUtilities
+import org.telegram.messenger.BuildConfig
 import org.telegram.messenger.BuildVars
 import org.telegram.messenger.FileLog
 import org.telegram.messenger.LocaleController
 import org.telegram.messenger.MessagesController
 import org.telegram.messenger.R
-import org.telegram.messenger.UserConfig
-import org.telegram.tgnet.ConnectionsManager
 import org.telegram.tgnet.TLRPC
 import org.telegram.ui.ActionBar.AlertDialog
 import java.io.File
@@ -24,7 +23,7 @@ import java.net.URL
 
 object AppUpdater {
 
-    private const val TITLE = "The latest Forkgram version"
+    private const val TITLE = "Darknet update"
     private const val DESC = ""
     private const val PREFS_NAME = "AppUpdaterPrefs"
     private const val KEY_LAST_APK_PATH = "lastApkPath"
@@ -86,15 +85,8 @@ object AppUpdater {
                 return
             }
             lastTimestampOfCheck = System.currentTimeMillis()
-            val currentVersion = BuildVars.BUILD_VERSION_STRING
-
-            // Try Telegram channel first if we have an active session
-            if (UserConfig.getInstance(UserConfig.selectedAccount).isClientActivated()) {
-                checkUpdateFromTelegramChannel(parentActivity, context, legacyCallback, modernCallback, manual, currentVersion)
-            } else {
-                // Fallback to GitHub API
-                checkUpdateFromGitHub(parentActivity, context, legacyCallback, manual, currentVersion)
-            }
+            // Updates come only from this app's own GitHub releases.
+            checkUpdateFromGitHub(parentActivity, context, legacyCallback, manual)
         } catch (e: Exception) {
             FileLog.e("Error in checkNewVersion", e)
             if (manual) {
@@ -103,221 +95,11 @@ object AppUpdater {
         }
     }
 
-    private fun checkUpdateFromTelegramChannel(
-        parentActivity: Activity,
-        context: Context,
-        legacyCallback: (AlertDialog.Builder?) -> Int,
-        modernCallback: (TLRPC.TL_help_appUpdate?) -> Int,
-        manual: Boolean,
-        currentVersion: String
-    ) {
-
-        val req = TLRPC.TL_contacts_resolveUsername()
-        req.username = BuildVars.UPDATE_CHANNEL_USERNAME
-
-        ConnectionsManager.getInstance(UserConfig.selectedAccount).sendRequest(req) { response, error ->
-            if (error != null || response !is TLRPC.TL_contacts_resolvedPeer) {
-                FileLog.w("Failed to resolve update channel, falling back to GitHub")
-                checkUpdateFromGitHub(parentActivity, context, legacyCallback, manual, currentVersion)
-                return@sendRequest
-            }
-
-            val chat = response.chats.firstOrNull()
-            if (chat == null) {
-                FileLog.w("Update channel not found, falling back to GitHub")
-                checkUpdateFromGitHub(parentActivity, context, legacyCallback, manual, currentVersion)
-                return@sendRequest
-            }
-
-            val messagesReq = TLRPC.TL_messages_getHistory()
-            val inputChannel = TLRPC.TL_inputPeerChannel()
-            inputChannel.channel_id = chat.id
-            inputChannel.access_hash = chat.access_hash
-            messagesReq.peer = inputChannel
-            messagesReq.limit = 1
-
-            ConnectionsManager.getInstance(UserConfig.selectedAccount).sendRequest(messagesReq) { historyResponse, historyError ->
-                if (historyError != null || historyResponse !is TLRPC.messages_Messages) {
-                    FileLog.w("Failed to get channel history, falling back to GitHub")
-                    checkUpdateFromGitHub(parentActivity, context, legacyCallback, manual, currentVersion)
-                    return@sendRequest
-                }
-
-                val message = historyResponse.messages.firstOrNull()
-                if (message?.message == null) {
-                    FileLog.w("No messages in update channel, falling back to GitHub")
-                    checkUpdateFromGitHub(parentActivity, context, legacyCallback, manual, currentVersion)
-                    return@sendRequest
-                }
-
-                try {
-                    val updateInfo = JSONObject(message.message)
-
-                    val androidInfo = updateInfo.optJSONObject("android")
-                    if (androidInfo == null) {
-                        FileLog.w("Invalid update JSON format, falling back to GitHub")
-                        checkUpdateFromGitHub(parentActivity, context, legacyCallback, manual, currentVersion)
-                        return@sendRequest
-                    }
-
-                    val isBeta = org.telegram.messenger.ApplicationLoader.getApplicationId().contains(".beta")
-                    val stableInfo = if (isBeta) {
-                        androidInfo.optString("beta")
-                    } else {
-                        androidInfo.optString("release")
-                    }
-                    val optionalInfo = if (manual && isBeta) androidInfo.optString("optional") else ""
-                    val releaseInfo = when {
-                        optionalInfo.isEmpty() -> stableInfo
-                        stableInfo.isEmpty() -> optionalInfo
-                        compareVersions(optionalInfo.substringBefore(":"), stableInfo.substringBefore(":")) > 0 -> optionalInfo
-                        else -> stableInfo
-                    }
-
-                    if (releaseInfo.isEmpty()) {
-                        FileLog.w("No version info found, falling back to GitHub")
-                        checkUpdateFromGitHub(parentActivity, context, legacyCallback, manual, currentVersion)
-                        return@sendRequest
-                    }
-
-                    val parts = releaseInfo.split(":")
-                    if (parts.size != 2) {
-                        FileLog.w("Invalid version format, falling back to GitHub")
-                        checkUpdateFromGitHub(parentActivity, context, legacyCallback, manual, currentVersion)
-                        return@sendRequest
-                    }
-
-                    val newVersion = parts[0]
-                    val fileInfo = parts[1].split("#")
-
-                    if (fileInfo.size != 2) {
-                        FileLog.w("Invalid file info format, falling back to GitHub")
-                        checkUpdateFromGitHub(parentActivity, context, legacyCallback, manual, currentVersion)
-                        return@sendRequest
-                    }
-
-                    val filesChannelUsername = fileInfo[0]
-                    val messageId = fileInfo[1].toIntOrNull()
-
-                    if (messageId == null) {
-                        FileLog.w("Invalid message ID, falling back to GitHub")
-                        checkUpdateFromGitHub(parentActivity, context, legacyCallback, manual, currentVersion)
-                        return@sendRequest
-                    }
-
-                    lastTimestampOfCheck = System.currentTimeMillis()
-
-                    if (compareVersions(newVersion, currentVersion) <= 0) {
-                        if (manual) {
-                            AndroidUtilities.runOnUIThread {
-                                Toast.makeText(context, "No updates", Toast.LENGTH_SHORT).show()
-                            }
-                        }
-                        return@sendRequest
-                    }
-
-                    // Get download URL from files channel
-                    getDownloadUrlFromFilesChannel(parentActivity, context, modernCallback, newVersion, filesChannelUsername, messageId)
-
-                } catch (e: Exception) {
-                    FileLog.e("Error parsing update info from Telegram, falling back to GitHub", e)
-                    checkUpdateFromGitHub(parentActivity, context, legacyCallback, manual, currentVersion)
-                }
-            }
-        }
-    }
-
-    private fun getDownloadUrlFromFilesChannel(
-        parentActivity: Activity,
-        context: Context,
-        modernCallback: (TLRPC.TL_help_appUpdate?) -> Int,
-        newVersion: String,
-        filesChannelUsername: String,
-        messageId: Int
-    ) {
-
-        val req = TLRPC.TL_contacts_resolveUsername()
-        req.username = filesChannelUsername
-
-        ConnectionsManager.getInstance(UserConfig.selectedAccount).sendRequest(req) { response, error ->
-            if (error != null || response !is TLRPC.TL_contacts_resolvedPeer) {
-                FileLog.w("Failed to resolve files channel")
-                return@sendRequest
-            }
-
-            val chat = response.chats.firstOrNull()
-            if (chat == null) {
-                FileLog.w("Files channel not found")
-                return@sendRequest
-            }
-
-            val messagesReq = TLRPC.TL_channels_getMessages()
-            val inputChannel = TLRPC.TL_inputChannel()
-            inputChannel.channel_id = chat.id
-            inputChannel.access_hash = chat.access_hash
-            messagesReq.channel = inputChannel
-            messagesReq.id.add(messageId)
-
-            ConnectionsManager.getInstance(UserConfig.selectedAccount).sendRequest(messagesReq) { messagesResponse, messagesError ->
-                if (messagesError != null || messagesResponse !is TLRPC.messages_Messages) {
-                    FileLog.w("Failed to get file message")
-                    return@sendRequest
-                }
-
-                val fileMessage = messagesResponse.messages.firstOrNull()
-
-                val document = fileMessage?.media?.document
-                if (document == null) {
-                    FileLog.w("No document found in file message")
-                    return@sendRequest
-                }
-
-                val fullMessage = fileMessage.message ?: ""
-                val changelog = if (fullMessage.contains("Changelog:")) {
-                    fullMessage.substringAfter("Changelog:").trim()
-                } else {
-                    fullMessage.takeIf { it.isNotEmpty() } ?: "A new version is available."
-                }
-
-                val update = TLRPC.TL_help_appUpdate()
-                update.version = newVersion
-                update.text = changelog
-                update.entities = ArrayList()
-                update.document = document
-                update.url = ""
-                update.can_not_skip = false
-
-                val readReq = TLRPC.TL_channels_readHistory()
-                readReq.channel = inputChannel
-                readReq.max_id = messageId
-                ConnectionsManager.getInstance(UserConfig.selectedAccount).sendRequest(readReq) { _, _ -> }
-
-                AndroidUtilities.runOnUIThread {
-                    modernCallback(update)
-                }
-            }
-        }
-    }
-
-    private fun compareVersions(left: String, right: String): Int {
-        val leftParts = left.split(".")
-        val rightParts = right.split(".")
-        for (i in 0 until maxOf(leftParts.size, rightParts.size)) {
-            val leftPart = leftParts.getOrNull(i)?.trim()?.toIntOrNull() ?: 0
-            val rightPart = rightParts.getOrNull(i)?.trim()?.toIntOrNull() ?: 0
-            if (leftPart != rightPart) {
-                return leftPart.compareTo(rightPart)
-            }
-        }
-        return 0
-    }
-
     private fun checkUpdateFromGitHub(
         parentActivity: Activity,
         context: Context,
         callback: (AlertDialog.Builder?) -> Int,
-        manual: Boolean,
-        currentVersion: String
+        manual: Boolean
     ) {
 
         try {
@@ -330,6 +112,9 @@ object AppUpdater {
                 try {
                     if (response == null) {
                         FileLog.w("Connection error.")
+                        if (manual) {
+                            Toast.makeText(context, "No published update found (or no connection)", Toast.LENGTH_SHORT).show()
+                        }
                         return@httpRequest
                     }
                     lastTimestampOfCheck = System.currentTimeMillis()
@@ -337,7 +122,9 @@ object AppUpdater {
                     val root = JSONObject(response)
                     val tag = root.optString("tag_name")
 
-                    if (compareVersions(tag, currentVersion) <= 0) {
+                    // Release tags are "darknet-<build number>".
+                    val latest = tag.removePrefix("darknet-").toIntOrNull() ?: 0
+                    if (latest <= BuildConfig.DARKNET_BUILD) {
                         if (manual) {
                             Toast.makeText(context, "No updates", Toast.LENGTH_SHORT).show()
                         }
@@ -386,7 +173,8 @@ object AppUpdater {
                                 intentFilter.addAction(DownloadManager.ACTION_DOWNLOAD_COMPLETE)
                                 intentFilter.addAction(DownloadManager.ACTION_NOTIFICATION_CLICKED)
                                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                    context.applicationContext.registerReceiver(downloadBroadcastReceiver, intentFilter, Context.RECEIVER_NOT_EXPORTED)
+                                    // The download provider is another app, so the receiver must be exported to hear it.
+                                    context.applicationContext.registerReceiver(downloadBroadcastReceiver, intentFilter, Context.RECEIVER_EXPORTED)
                                 } else {
                                     context.applicationContext.registerReceiver(downloadBroadcastReceiver, intentFilter)
                                 }
