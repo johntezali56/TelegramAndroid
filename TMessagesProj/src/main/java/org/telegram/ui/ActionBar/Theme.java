@@ -1373,7 +1373,7 @@ public class Theme {
             if (isDark != UNKNOWN) {
                 return isDark == DARK;
             }
-            if ("Dark Blue".equals(name) || "Night".equals(name) || "Monet Dark".equals(name)) {
+            if ("Dark Blue".equals(name) || "Night".equals(name) || "Monet Dark".equals(name) || name != null && name.startsWith("Darknet ") && pathToFile == null) {
                 isDark = DARK;
             } else if ("Blue".equals(name) || "Arctic Blue".equals(name) || "Day".equals(name) || "Monet Light".equals(name)) {
                 isDark = LIGHT;
@@ -3816,6 +3816,36 @@ public class Theme {
         sortAccents(themeInfo);
         themes.add(themeInfo);
         themesDict.put("Night", themeInfo);
+
+        themeInfo = new ThemeInfo();
+        themeInfo.name = "Darknet Hacker";
+        themeInfo.assetName = "darknet_hacker.attheme";
+        themeInfo.previewBackgroundColor = 0xff020703;
+        themeInfo.previewInColor = 0xff0c1a10;
+        themeInfo.previewOutColor = 0xff08341a;
+        themeInfo.sortIndex = 8;
+        themes.add(themeInfo);
+        themesDict.put("Darknet Hacker", themeInfo);
+
+        themeInfo = new ThemeInfo();
+        themeInfo.name = "Darknet Crimson";
+        themeInfo.assetName = "darknet_crimson.attheme";
+        themeInfo.previewBackgroundColor = 0xff070203;
+        themeInfo.previewInColor = 0xff1a0c10;
+        themeInfo.previewOutColor = 0xff460a1a;
+        themeInfo.sortIndex = 9;
+        themes.add(themeInfo);
+        themesDict.put("Darknet Crimson", themeInfo);
+
+        themeInfo = new ThemeInfo();
+        themeInfo.name = "Darknet Violet";
+        themeInfo.assetName = "darknet_violet.attheme";
+        themeInfo.previewBackgroundColor = 0xff040207;
+        themeInfo.previewInColor = 0xff130f1f;
+        themeInfo.previewOutColor = 0xff2e165a;
+        themeInfo.sortIndex = 10;
+        themes.add(themeInfo);
+        themesDict.put("Darknet Violet", themeInfo);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             themeInfo = new ThemeInfo();

@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - dev
+      - 'feature/**'
 
 permissions:
   contents: read
@@ -86,6 +87,17 @@ jobs:
 
       - name: Cache Gradle dependencies
         uses: gradle/actions/setup-gradle@v4
+
+      - name: Add Telegram API credentials
+        env:
+          APP_ID: ${{ secrets.APP_ID }}
+          APP_HASH: ${{ secrets.APP_HASH }}
+        run: |
+          if [[ ! "$APP_ID" =~ ^[0-9]+$ || ! "$APP_HASH" =~ ^[0-9a-f]{32}$ ]]; then
+            echo "::error::APP_ID or APP_HASH repository secret is missing or has the wrong form"
+            exit 1
+          fi
+          printf '\nAPP_ID=%s\nAPP_HASH=%s\n' "$APP_ID" "$APP_HASH" >> gradle.properties
 
       - name: Build APK
         run: |

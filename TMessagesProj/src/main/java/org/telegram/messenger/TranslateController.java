@@ -34,6 +34,7 @@ import org.telegram.tgnet.tl.TL_stories;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.Components.Bulletin;
 import org.telegram.ui.Components.BulletinFactory;
+import org.telegram.messenger.forkgram.ForkAutoTranslate;
 import org.telegram.messenger.forkgram.ForkOfflineTranslate;
 import org.telegram.ui.Components.TranslateAlert2;
 import org.telegram.ui.LaunchActivity;
@@ -96,6 +97,10 @@ public class TranslateController extends BaseController {
     }
 
     public boolean isFeatureAvailable(long dialogId) {
+        // Our own auto-translate: external provider only, see pushToTranslate.
+        if (ForkAutoTranslate.isOn(currentAccount, dialogId)) {
+            return true;
+        }
         if (!isChatTranslateEnabled()) {
             return false;
         }
@@ -226,7 +231,8 @@ public class TranslateController extends BaseController {
     }
 
     public boolean isTranslatingDialog(long dialogId) {
-        return isFeatureAvailable(dialogId) && translatingDialogs.get(dialogId, isChatAutoTranslated(dialogId));
+        return ForkAutoTranslate.isOn(currentAccount, dialogId) ||
+            isFeatureAvailable(dialogId) && translatingDialogs.get(dialogId, isChatAutoTranslated(dialogId));
     }
 
     public void toggleTranslatingDialog(long dialogId) {
@@ -235,6 +241,9 @@ public class TranslateController extends BaseController {
 
     public boolean toggleTranslatingDialog(long dialogId, boolean value) {
         boolean currentValue = isTranslatingDialog(dialogId), notified = false;
+        if (!value && ForkAutoTranslate.isOn(currentAccount, dialogId)) {
+            ForkAutoTranslate.set(currentAccount, dialogId, false);
+        }
         if (value && !currentValue) {
             translatingDialogs.put(dialogId, true);
             NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.dialogTranslate, dialogId, true);
@@ -723,6 +732,18 @@ public class TranslateController extends BaseController {
 
         if (onScreen && isTranslatingDialog(dialogId)) {
             final MessageObject finalMessageObject = messageObject;
+            // Polls, articles and summaries can only be translated by Telegram's server, so
+            // our auto-translate leaves them alone, as well as text already in your language.
+            if (ForkAutoTranslate.isOn(currentAccount, dialogId) && (
+                    finalMessageObject.type == MessageObject.TYPE_ARTICLE ||
+                    finalMessageObject.messageOwner.summarizedOpen ||
+                    MessageObject.getMedia(finalMessageObject) instanceof TLRPC.TL_messageMediaPoll ||
+                    language.equals(finalMessageObject.messageOwner.originalLanguage))) {
+                if (keepReply) {
+                    keepReplyMessage(finalMessageObject);
+                }
+                return;
+            }
             if (finalMessageObject.type == MessageObject.TYPE_ARTICLE) {
                 if (finalMessageObject.messageOwner.translatedRichMessage == null || !language.equals(finalMessageObject.messageOwner.translatedToLanguage)) {
                     NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.messageTranslating, finalMessageObject);
@@ -891,7 +912,7 @@ public class TranslateController extends BaseController {
     }
 
     public void checkDialogMessageSure(long dialogId) {
-        if (!translatingDialogs.get(dialogId, isChatAutoTranslated(dialogId))) {
+        if (!ForkAutoTranslate.isOn(currentAccount, dialogId) && !translatingDialogs.get(dialogId, isChatAutoTranslated(dialogId))) {
             return;
         }
         getMessagesStorage().getStorageQueue().postRunnable(() -> {
@@ -1190,7 +1211,9 @@ public class TranslateController extends BaseController {
                     }
                 }
 
-                final String method = ForkOfflineTranslate.method(getMessagesController().config.translationsAutoEnabled.get());
+                final String method = ForkAutoTranslate.isOn(currentAccount, dialogId)
+                    ? ForkAutoTranslate.method()
+                    : ForkOfflineTranslate.method(getMessagesController().config.translationsAutoEnabled.get());
                 if ("offline".equals(method)) {
                     final String toLanguage = pendingTranslation1.language;
                     for (int i = 0; i < pendingTranslation1.messageIds.size(); ++i) {

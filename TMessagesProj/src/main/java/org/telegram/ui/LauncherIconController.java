@@ -39,6 +39,10 @@ public class LauncherIconController {
         ORIGINAL("OriginalIcon", R.drawable.icon_background_sa, R.mipmap.icon_foreground_sa, R.string.CropOriginal),
         VINTAGE("VintageIcon", R.drawable.icon_6_background_sa, R.mipmap.icon_6_foreground_sa, R.string.AppIconVintage),
         AQUA("AquaIcon", R.drawable.icon_4_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconAqua),
+        DARKNET_MATRIX("DarknetMatrixIcon", R.drawable.dn_matrix_background, R.drawable.dn_matrix_foreground, R.string.AppIconDarknetMatrix),
+        DARKNET_CRIMSON("DarknetCrimsonIcon", R.drawable.dn_crimson_background, R.drawable.dn_crimson_foreground, R.string.AppIconDarknetCrimson),
+        DARKNET_VIOLET("DarknetVioletIcon", R.drawable.dn_violet_background, R.drawable.dn_violet_foreground, R.string.AppIconDarknetViolet),
+        DARKNET_MONO("DarknetMonoIcon", R.drawable.dn_mono_background, R.drawable.dn_mono_foreground, R.string.AppIconDarknetMono),
         PREMIUM("PremiumIcon", R.drawable.icon_3_background_sa, R.mipmap.icon_3_foreground_sa, R.string.AppIconPremium, true),
         TURBO("TurboIcon", R.drawable.icon_5_background_sa, R.mipmap.icon_5_foreground_sa, R.string.AppIconTurbo, true),
         NOX("NoxIcon", R.mipmap.icon_2_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconNox, true);

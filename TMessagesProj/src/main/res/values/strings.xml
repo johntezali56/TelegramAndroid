@@ -12547,4 +12547,11 @@
     <string name="PodcastOpenEpisode">Show episode in podcasts</string>
     <string name="ImportedVoiceWaveform">Send OGG as voice</string>
     <string name="ImportedVoiceWaveformInfo">Send Ogg Opus files as voice messages with a new random waveform each time.</string>
+    <string name="AppIconDarknetMatrix">Darknet Matrix</string>
+    <string name="AppIconDarknetCrimson">Darknet Crimson</string>
+    <string name="AppIconDarknetViolet">Darknet Violet</string>
+    <string name="AppIconDarknetMono">Darknet Mono</string>
+    <string name="ForkAutoTranslateOn">Auto-translate this chat</string>
+    <string name="ForkAutoTranslateOff">Stop auto-translating</string>
+    <string name="ForkAutoTranslateInfo">Incoming messages in this chat will be translated. Their text is sent to DuckDuckGo, outside Telegram, unless you chose the offline Translator app in Fork settings (it may still fall back to DuckDuckGo if it fails). Don\'t turn this on for private conversations you wouldn\'t share.</string>
 </resources>

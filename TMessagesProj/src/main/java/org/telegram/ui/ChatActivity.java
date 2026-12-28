@@ -202,6 +202,7 @@ import org.telegram.messenger.VideoEditedInfo;
 import org.telegram.messenger.browser.Browser;
 import org.telegram.messenger.camera.CameraView;
 import org.telegram.messenger.forkgram.ForkUtils;
+import org.telegram.messenger.forkgram.ForkAutoTranslate;
 import org.telegram.messenger.forkgram.ExtractMediaFromPreview;
 import org.telegram.messenger.forkgram.FormattingMenu;
 import org.telegram.messenger.forkgram.MediaSpoiler;
@@ -492,6 +493,7 @@ public class ChatActivity extends BaseFragment implements
     private ActionBarMenuItem.Item addContactItem;
     private ActionBarMenuItem.Item clearHistoryItem;
     private ActionBarMenuItem.Item quickRepeatItem;
+    private ActionBarMenuItem.Item forkAutoTranslateItem;
     private ActionBarMenuItem.Item viewAsTopics;
     private ActionBarMenuItem.Item closeTopicItem;
     private ActionBarMenuItem.Item openForumItem;
@@ -1911,6 +1913,7 @@ public class ChatActivity extends BaseFragment implements
     private final static int open_forum = 61;
 
     private final static int translate = 62;
+    private final static int fork_auto_translate = 1971;
     private final static int scheduled = 63;
     private final static int edit_quick_reply = 64;
 
@@ -4465,6 +4468,8 @@ public class ChatActivity extends BaseFragment implements
                         currentAccount,
                         dialog_id,
                         getParentActivity());
+                } else if (id == fork_auto_translate) {
+                    toggleForkAutoTranslate();
                 } else if (id == quick_repeat) {
                     boolean quickRepeatEnabled = QuickRepeat.toggle(currentAccount, dialog_id);
                     if (quickRepeatItem != null) {
@@ -4819,6 +4824,10 @@ public class ChatActivity extends BaseFragment implements
             }
             translateItem = headerItem.lazilyAddSubItem(translate, R.drawable.msg_translate, LocaleController.getString(R.string.TranslateMessage));
             updateTranslateItemVisibility();
+            if (currentEncryptedChat == null && dialog_id != getUserConfig().getClientUserId()) {
+                forkAutoTranslateItem = headerItem.lazilyAddSubItem(fork_auto_translate, R.drawable.msg_translate, getString(
+                        ForkAutoTranslate.isOn(currentAccount, dialog_id) ? R.string.ForkAutoTranslateOff : R.string.ForkAutoTranslateOn));
+            }
             if (currentChat != null && !currentChat.creator && !ChatObject.hasAdminRights(currentChat)) {
                 headerItem.lazilyAddSubItem(report, R.drawable.msg_report, LocaleController.getString(R.string.ReportChat));
             }
@@ -12476,6 +12485,43 @@ public class ChatActivity extends BaseFragment implements
         searchItem.setSearchFieldHint(null);
         searchItem.clearSearchText();
         getMediaDataController().searchMessagesInChat(searchingQuery = "", dialog_id, mergeDialogId, classGuid, 0, threadMessageId, searchingUserMessages, searchingChatMessages, searchingReaction);
+    }
+
+    private void toggleForkAutoTranslate() {
+        if (ForkAutoTranslate.isOn(currentAccount, dialog_id)) {
+            setForkAutoTranslate(false);
+            return;
+        }
+        if (getParentActivity() == null) {
+            return;
+        }
+        showDialog(new AlertDialog.Builder(getParentActivity(), themeDelegate)
+                .setTitle(getString(R.string.ForkAutoTranslateOn))
+                .setMessage(getString(R.string.ForkAutoTranslateInfo))
+                .setPositiveButton(getString(R.string.OK), (d, w) -> setForkAutoTranslate(true))
+                .setNegativeButton(getString(R.string.Cancel), null)
+                .create());
+    }
+
+    private void setForkAutoTranslate(boolean on) {
+        if (on) {
+            ForkAutoTranslate.set(currentAccount, dialog_id, true);
+            getNotificationCenter().postNotificationName(NotificationCenter.dialogTranslate, dialog_id, true);
+        } else {
+            getMessagesController().getTranslateController().toggleTranslatingDialog(dialog_id, false);
+        }
+        if (forkAutoTranslateItem != null) {
+            forkAutoTranslateItem.setText(getString(on ? R.string.ForkAutoTranslateOff : R.string.ForkAutoTranslateOn));
+        }
+        if (on && chatListView != null) {
+            for (int i = 0; i < chatListView.getChildCount(); ++i) {
+                View child = chatListView.getChildAt(i);
+                if (child instanceof ChatMessageCell) {
+                    MessageObject message = ((ChatMessageCell) child).getMessageObject();
+                    getMessagesController().getTranslateController().checkTranslation(message, true);
+                }
+            }
+        }
     }
 
     private void updateTranslateItemVisibility() {
