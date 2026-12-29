@@ -1095,7 +1095,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
         action.setSingleLine(true);
         action.setTextColor(primary ? 0xFF10233D : 0xFFFFFFFF);
         android.graphics.drawable.GradientDrawable shape = new android.graphics.drawable.GradientDrawable();
-        shape.setColor(primary ? 0xFFE8F3FF : 0x332FFFFFF);
+        shape.setColor(primary ? 0xFFE8F3FF : 0x33FFFFFF);
         shape.setCornerRadius(dp(13));
         shape.setStroke(dp(1), primary ? 0x00FFFFFF : 0x66D8E9FF);
         action.setBackground(shape);
